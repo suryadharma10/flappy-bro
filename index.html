@@ -7,18 +7,24 @@
 <style>
 html,body{margin:0;height:100%;background:#140f1a;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
 body{display:flex;align-items:center;justify-content:center}
+#scare{position:fixed;inset:0;z-index:9;display:none;background:#000 center/cover no-repeat;animation:scare-shake .07s steps(1) infinite,scare-flash .24s steps(1) infinite}
+@keyframes scare-shake{0%{transform:translate(0,0) scale(1.06)}25%{transform:translate(-14px,9px) scale(1.14)}50%{transform:translate(11px,-12px) scale(1.09)}75%{transform:translate(-9px,-7px) scale(1.18)}}
+@keyframes scare-flash{0%{filter:brightness(1.25) contrast(1.4)}50%{filter:brightness(.75) contrast(1.8)}}
 canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated;cursor:pointer}
 </style>
 </head>
 <body>
+<div id="scare" aria-hidden="true"></div>
 <canvas id="c" aria-label="Flappy Bro. Pilih karakter dengan panah kiri/kanan, lalu tekan spasi, klik, atau tap untuk terbang."></canvas>
 <script>
+/*SCARE*/const SCARE_IMG='data:image/jpeg;base64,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';/*SCARE_END*/
 /*SPRITE*/
 const CHARS=[{"name":"ZAYNXXX","sleepy":false,"pal":{"k":"#140f1a","h":"#2b2230","H":"#57465c","d":"#6b3a2e","s":"#96583c","m":"#c07a50","l":"#e2a272","w":"#fbf6ea","p":"#dd6f78","r":"#a03c48","b":"#3a1c22"},"head":["..........kkk.......................",".........khhhkkkkkk.................",".........kkhhhhhhhhk....kk..kk......","....kk.kkhhHHHhhhhhkkkkkhhkkhhk.....","...khhkhhHHhhhHhhhhhhhhhhhhhkkhk....","....kkhhHhhhhhhHHhhhhHHhhhhhhkkhk...","...kkhhHhhhhhhhhhhhhhhhHhhHhhhkhk...","..khkhhhhhhhhhhhhhhhhhhhhhhHhhhk....","..kkhhHhhhhhhhhhhhhhhhhhhhhhHhhkk...",".khkhhhhhhhhhhhhhhhhhhhhhhhhhhhhhk..","..khhHhhhhhhhsmmmmmmmmmmhhhhhHhhkhk.","...khHhhhhhsmmmmmmmmmmmmmmhhhhhhkhk.","..khhhhhhhsmmmmlllllllmmmmmhhhHhkk..","..khhhhhhsmmmllllllllllmmmmmhhHhhk..","..khhhhhsmmmmmlllllllmmmmmmmhhhhhk..",".khkhhhhsmmmmmmmmmmmmmmmmmmmmhhhkk..","..khhhhsmmmmmmmmmmmmmmmmhhhmmhhhkhk.","..khhHhsmmhhhmmmmmmmmmhhhhhhmhhhhkhk",".khhhHhsmhhhhhmmmmmmhhhhmmmhmmHhhkk.","khkhhhhshmmmhhhhmsmshhhmmmmmllhhkkk.",".khhhhhsmmmmmmhhhmsmmmdddddmllhhkhhk",".khhhhhsmmddddddmsmmkkkkkkkmllhhhkk.","khkhhhhsmkkkkkkkmmmmkwkkwwkmllhhhk..",".khkhhhsmkwwkkwkmmmmmsdddsmmllhhkhk.","..k.khsmmmsdddsmmllmmmmmmmmmllhhkk..","....ksmmmmmmmmmsmllmsmmmmmmmmllk....","....kssmmmmmmmmmmllmmmmmmmmmmllk....",".....ksmmmmmsmsmlllmmsmsmmmmmllk....","......ksmmmsmmskmmmmksmmsmmmllk.....","......ksmmsmmmmsssssmmmmmsmmllk.....","......ksmmsbmssssssssssmbsmmllk.....",".......kssmbbbbbbbbbbbbbbmmllk......",".......kssmmbwwwwbwwwwwbmmmllk......",".......kssmmmbwwwbwwwbmmmmmllk......","........kssmmmppppppppmmmmmmk.......","........kssmmmmppppppmmmmmmmk.......",".........kssmmmmssssmmmmmmmk........","..........ksssssmmmmmmmmmmk.........","...........ksssssssssssssk..........","............ksssssssssssk...........",".............kkssssssskk............","...............kkkkkkk..............","....................................","...................................."],"dead":["..........kkk.......................",".........khhhkkkkkk.................",".........kkhhhhhhhhk....kk..kk......","....kk.kkhhHHHhhhhhkkkkkhhkkhhk.....","...khhkhhHHhhhHhhhhhhhhhhhhhkkhk....","....kkhhHhhhhhhHHhhhhHHhhhhhhkkhk...","...kkhhHhhhhhhhhhhhhhhhHhhHhhhkhk...","..khkhhhhhhhhhhhhhhhhhhhhhhHhhhk....","..kkhhHhhhhhhhhhhhhhhhhhhhhhHhhkk...",".khkhhhhhhhhhhhhhhhhhhhhhhhhhhhhhk..","..khhHhhhhhhhsmmmmmmmmmmhhhhhHhhkhk.","...khHhhhhhsmmmmmmmmmmmmmmhhhhhhkhk.","..khhhhhhhsmmmmlllllllmmmmmhhhHhkk..","..khhhhhhsmmmllllllllllmmmmmhhHhhk..","..khhhhhsmmmmmlllllllmmmmmmmhhhhhk..",".khkhhhhsmmmmmmmmmmmmmmmmmmmmhhhkk..","..khhhhsmmmmmmmmmmmmmmmmhhhmmhhhkhk.","..khhHhsmmhhhmmmmmmmmmhhhhhhmhhhhkhk",".khhhHhsmhhhhhmmmmmmhhhhmmmhmmHhhkk.","khkhhhhshmmmhhhhmsmshhhmmmmmllhhkkk.",".khhhhhsmmmmmmhhhmsmmmmmmmmmllhhkhhk",".khhhhhsmmkmmmkmmsmmmkmmmkmmllhhhkk.","khkhhhhsmmmkmkmmmmmmmmkmkmmmllhhhk..",".khkhhhsmmmmkmmmmmmmmmmkmmmmllhhkhk.","..k.khsmmmmkmkmmmllmmmkmkmmmllhhkk..","....ksmmmmkmmmksmllmskmmmkmmmllk....","....kssmmmmmmmmmmllmmmmmmmmmmllk....",".....ksmmmmmsmsmlllmmsmsmmmmmllk....","......ksmmmsmmskmmmmksmmsmmmllk.....","......ksmmsmmmmsssssmmmmmsmmllk.....","......ksmmsmmssssssssssmmsmmllk.....",".......kssmmmmmbbbbbbmmmmmmllk......",".......kssmmmmbbbbbbbbmmmmmllk......",".......kssmmmmbbrrrrbbmmmmmllk......","........kssmmmmbppppbmmmmmmmk.......","........kssmmmmmppppmmmmmmmmk.......",".........kssmmmmmmmmmmmmmmmk........","..........ksssssmmmmmmmmmmk.........","...........ksssssssssssssk..........","............ksssssssssssk...........",".............kkssssssskk............","...............kkkkkkk..............","....................................","...................................."]},
 {"name":"DAUD","sleepy":true,"pal":{"k":"#140f1a","h":"#2b2230","d":"#5e3324","s":"#8a5236","m":"#b77a52","l":"#d89a6c","u":"#6e3e2a","w":"#fbf8f2","c":"#d8d6d0","g":"#a9a6a6","y":"#f5c518","Y":"#d48a10","r":"#d02a2a","G":"#3e9a4a","f":"#1f5a2c","p":"#9a5a54","b":"#3a1c22","T":"#e0707a"},"head":[".................kk.................","................kcck................","...........kkkkkwwwwkkkkk...........","........kkkgcwwwwcwwwwwwckkk........",".......kgcwwwwwwwwwwwwwwwwwck.......","......kgcwwwwcwwwwwwwwcwwwwwck......",".....kgcwwwwwwYYYYwwwGGGwwwwwck.....","....kgcwwwwwwYyyyyYwGGGGGwwwwwck....","....kgcwwwwYyyyyyyyGkGGfGGwwwwck....","....kgcwwwYyyrryrryGGGfGGGwwwwck....","...kgcwwwwYyyyyyyyywwGGGfGwwwwwck...","...kgcwwwcYyyrrryryywwGGGGcwwwwck...","...kgcwwwwYyyyyyyyyyyGGfGGwwwwwck...","...kgcwwwwYyrryrrryyyYGGGwwwwwwck...","...kgcwwwwYyyyyyyyyyyGwGwwwwwwwck...","...kgcwwcwwYyyyyyyyyYwwwwwwcwwwck...","...kgcwwwwwwwYyyyyYwwwwwwwwwwwwck...","...kgcwwwwwwwwYYYYwwwwwwwwwwwwwck...","...kggggggggggggggggggggggggggggk...","..kcwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk..","..kcwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk..","..kcwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk..","...kcwwwwwwwwwwwwwwwwwwwwwwwwwwwk...","....kcccccccccccccccccccccccccck....","...kkhuccccccccccccccccccccccuhkk...","..kmmhuuugggggggggggggggggguushmmk..","..ksmhuuuuuugggggggggggguuuuushmlk..","..ksmhsmmmmmmmsdmmdsmmmmmmmmllhmgk..","..kmshsmmmmmmmmmmmmmmmmmmmmmllhlwk..","..kskhsmmmmmmmppppppppmmmmmmllhkmk..","...kkhsmmmmmmpbwwbbwwbpmmmmmllhkk...",".....ksmmmmmpbbbbbbbbbbpmmmmllk.....","......ksmmmmpbbbbbbbbbbpmmmllk......","......kssmmmmpbbbrrbbbpmmmmllk......",".......kssmmmmppppppppmmmmllk.......",".......kssmmmmmmmmmmmmmmmmllk.......","........kssmmmmllllllmmmmmmk........",".........kssmmmmllllmmmmmmk.........","..........kssmmmmmmmmmmmmk..........","...........kssssssssssssk...........","............kksssssssskk............","..............kksssskk..............","................kkkk................","...................................."],"dead":[".................kk.................","................kcck................","...........kkkkkwwwwkkkkk...........","........kkkgcwwwwcwwwwwwckkk........",".......kgcwwwwwwwwwwwwwwwwwck.......","......kgcwwwwcwwwwwwwwcwwwwwck......",".....kgcwwwwwwYYYYwwwGGGwwwwwck.....","....kgcwwwwwwYyyyyYwGGGGGwwwwwck....","....kgcwwwwYyyyyyyyGkGGfGGwwwwck....","....kgcwwwYyyrryrryGGGfGGGwwwwck....","...kgcwwwwYyyyyyyyywwGGGfGwwwwwck...","...kgcwwwcYyyrrryryywwGGGGcwwwwck...","...kgcwwwwYyyyyyyyyyyGGfGGwwwwwck...","...kgcwwwwYyrryrrryyyYGGGwwwwwwck...","...kgcwwwwYyyyyyyyyyyGwGwwwwwwwck...","...kgcwwcwwYyyyyyyyyYwwwwwwcwwwck...","...kgcwwwwwwwYyyyyYwwwwwwwwwwwwck...","...kgcwwwwwwwwYYYYwwwwwwwwwwwwwck...","...kggggggggggggggggggggggggggggk...","..kcwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk..","..kcwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk..","..kcwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk..","...kcwwwwwwwwwwwwwwwwwwwwwwwwwwwk...","....kcccccccccccccccccccccccccck....","...kkhuccccccccccccccccccccccuhkk...","..kmmhuuugggggggggggggggggguushmmk..","..ksmhuuuuuugggggggggggguuuuushmlk..","..ksmhsmmmmmmmsdmmdsmmmmmmmmllhmgk..","..kmshsmmmmmmmmmmmmmmmmmmmmmllhlwk..","..kskhsmmmmmmppppppppppmmmmmllhkmk..","...kkhsmmmmmpbbbbbbbbbbpmmmmllhkk...",".....ksmmmmmpbbbbbbbbbbpmmmmllk.....","......ksmmmmpbbbTTTTbbbpmmmllk......","......kssmmmmpbbTTTTbbpmmmmllk......",".......kssmmmmppTTTTppmmmmllk.......",".......kssmmmmmmTTTTmmmmmmllk.......","........kssmmmmllllllmmmmmmk........",".........kssmmmmllllmmmmmmk.........","..........kssmmmmmmmmmmmmk..........","...........kssssssssssssk...........","............kksssssssskk............","..............kksssskk..............","................kkkk................","...................................."]},
 {"name":"SURUYA","sleepy":true,"pal":{"k":"#140f1a","h":"#231b20","H":"#4a3a40","d":"#6b3f2a","s":"#a06a46","m":"#c98e62","l":"#e6ae80","S":"#8d5e44","L":"#ffffff","p":"#b06a62","r":"#8a4a44","b":"#3a1c22"},"head":["............k..k...k..k.............",".........k.khkkhkkkhkkhk.k..........","......k.khk.kkkhhhhhhkkkkhk.........",".....khk.kkkhhhhHhHhhhhhkk..k.......","......k.kkhhHHhhhhhHhhhhHhkkhk......",".....k.kHhhhhhhHhhhHhhHhhhhhk.......","....khkhhhhHhhHhhhHhhhhhhHhhhk.k....",".....khHhHhhhhHhhhhhHHhhhhhhHhkhk...","....khhhhhHhhhhHhHhhhhhhHhHhhhhk....","...khhHhhhHhhHhhhhhhHHhhhhhHhhhkk...","...khHhhhHhhhhhhHhhhhhhHhhhHhhHhhk..","...khHhhhhhHHhhhhhhHhhHhhhHhhhhhk...","..khhhHhhhhhhhhhhhhhhhhhhhhhHHhhhk..","..khHhhhhhhhhhmmmhhmmmmhhhhhhhhhhk..","..khhhhhhmmmmllllllllllmmmmhhHhhhk..","..khhhhhhmmmmmllllllllmmmmmhhhhhhk..","..khhhhhmmmmmmmmmmmmmmmmmmmmhhhhhk..","..khhhhhmmhhhhhmmmmmmhhhhhmmhhhhhk..","...khhhhmhmmmmmhmmmmhmmmmmhmhhhhk...","...khhsmmmmkkkkkmmmmmkkkkkmmllhhk...","....khsmmmkLmmmmkmmmkLmmmmkmllhk....","...kmmkkkkLmmmmmmkkkLmmmmmmkkkmmk...","...ksmsmmkmmmmmmmkmkmmmmmmmkllmlk...","...ksmsmmkkmmmmmkkmkkmmmmmkkllmlk...","...ksmsmmkmkkkkkmkmkmkkkkkmkllmlk...","...kmssmmmkmmmmmkmmmkmmmmmkmlllmk...","...ksksmmmmkkkkkmmmmmkkkkkmmllkmk...","....kksmmmmmmmmmllmmmmmmmmmmllkk....",".....ksmmmmmmmmmmllmmmmmmmmmllk.....",".....ksmmmmmmmmsmmlsmmmmmmmmllk.....",".....ksmmmmmmmmdkmkdmmmmmmmmllk.....","......ksmmmmmmmmsssmmmmmmmmllk......","......ksmmmmmmmSmSmSmmmmmmmllk......","......ksmmmmmmmmmmmmmmmmmmmllk......",".......kssmmmmddrrrrddmmmmllk.......",".......kssmmmmmppppppmmmmmllk.......","........kssmmmmmmmmmmmmmmllk........",".........kssmmSmmmmmmSmmmmk.........","..........kssmmSmmmSmmmmmk..........","...........kssmmmSmmmmmmk...........","............kssssssssssk............",".............kssssssssk.............","..............kksssskk..............","................kkkk................"],"dead":["............k..k...k..k.............",".........k.khkkhkkkhkkhk.k..........","......k.khk.kkkhhhhhhkkkkhk.........",".....khk.kkkhhhhHhHhhhhhkk..k.......","......k.kkhhHHhhhhhHhhhhHhkkhk......",".....k.kHhhhhhhHhhhHhhHhhhhhk.......","....khkhhhhHhhHhhhHhhhhhhHhhhk.k....",".....khHhHhhhhHhhhhhHHhhhhhhHhkhk...","....khhhhhHhhhhHhHhhhhhhHhHhhhhk....","...khhHhhhHhhHhhhhhhHHhhhhhHhhhkk...","...khHhhhHhhhhhhHhhhhhhHhhhHhhHhhk..","...khHhhhhhHHhhhhhhHhhHhhhHhhhhhk...","..khhhHhhhhhhhhhhhhhhhhhhhhhHHhhhk..","..khHhhhhhhhhhmmmhhmmmmhhhhhhhhhhk..","..khhhhhhmmmmllllllllllmmmmhhHhhhk..","..khhhhhhmmmmmllllllllmmmmmhhhhhhk..","..khhhhhmmmmmmmmmmmmmmmmmmmmhhhhhk..","..khhhhhmmhhhhhmmmmmmhhhhhmmhhhhhk..","...khhhhmhmmmmmhmmmmhmmmmmhmhhhhk...","...khhsmmmmkkkkkmmmmmkkkkkmmllhhk...","....khsmmmkLmmmmkmmmkLmmmmkmllhk....","...kmmkkkkLkmmmkmkkkLkmmmkmkkkmmk...","...ksmsmmkmmkmkmmkmkmmkmkmmkllmlk...","...ksmsmmkmmmkmmmkmkmmmkmmmkllmlk...","...ksmsmmkmmkmkmmkmkmmkmkmmkllmlk...","...kmssmmmkkmmmkkmmmkkmmmkkmlllmk...","...ksksmmmmkkkkkmmmmmkkkkkmmllkmk...","....kksmmmmmmmmmllmmmmmmmmmmllkk....",".....ksmmmmmmmmmmllmmmmmmmmmllk.....",".....ksmmmmmmmmsmmlsmmmmmmmmllk.....",".....ksmmmmmmmmdkmkdmmmmmmmmllk.....","......ksmmmmmmmmsssmmmmmmmmllk......","......ksmmmmmmmSmSmSmmmmmmmllk......","......ksmmmmmmmmmmmmmmmmmmmllk......",".......kssmmmmmbbbbbbmmmmmllk.......",".......kssmmmmbbrrrrbbmmmmllk.......","........kssmmmmbppppbmmmmllk........",".........kssmmSmppppmSmmmmk.........","..........kssmmSmmmSmmmmmk..........","...........kssmmmSmmmmmmk...........","............kssssssssssk............",".............kssssssssk.............","..............kksssskk..............","................kkkk................"]},
 {"name":"KEPINXXX","sleepy":true,"pal":{"k":"#140f1a","h":"#1c1820","H":"#3d3644","d":"#5c3424","s":"#8e5636","m":"#b9784e","l":"#d6956a","L":"#ffffff","p":"#a2584e","r":"#7a3c38","b":"#3a1c22"},"head":["....................................","..............kkkkkkkk..............","............kkhhhhhhhhkk............","..........kkhhhhhhhhhhhhkk..........","........kkHhhhhhhhhhhhhhhhkk........",".......khhHhhhhhhhhhhhhhhhHhk.......","......kHhhHhhhhhhhhhhhhhhhHhhk......",".....khHhhHhhhhhhhhhhhhhhhHhhhk.....",".....khHhhHhhhhhhhhhhhhhhhHhhhk.....","....khhHhhhhhhhhhhhhhhhhhhHhhHhk....","...khhhHhhhhhhhhhhhhhhhhhhHhhHhhk...","...khhhHhhhhhhhhhhhhhhhhhhHhhHhhk...","...khhhHhhhhhhhhhhhhhhhhhhhhhHhhk...","..khhhhhhhhhhhhhhhhhhhhhhhhhhHhhhk..","..khhhhhhhhhHhhhHhhhHhhhhhmmmHhhhk..","..khhhhhhhhHhhhHhhhHhhmmmmmmmHhhhk..","..khhHhmmhhhhhhhhhmmmhhhhhmmmmhhhk..","..khhHhmmhhhhhmmmmmhhmmmmmmmmmhhhk..",".khhhHhmmmmmmmmmmmmmmmmmmmmmllhhhhk.","..khhHhmkkkkkkkkkmmkkkkkkkkkllhhhk..","..khhHhmkkkkkkkkkmmkkkkkkkkkllhhhk..","..khhHhmkLmmmmmkkkkkLmmmmmkkllhHhk..","..khhHhmkmmmmmmmkmmkmmmmmmmkllhHhk..","..khhHhmkkmmmmmkkmmkkmmmmmkkllhHhk..","..khhHhmkmkkkkkmkmmkmkkkkkmkllhHhk..","..khhhhmkkmmmmmkkmmkkmmmmmkkllhHhk..","..khhhhmmkkkkkkkmmmmkkkkkkkmllhHhk..","..khHhhmmmmmmmmmllmmmmmmmmmmllhHhk..",".khhHhhmmmmmmmmmmllmmmmmmmmmllhHhhk.",".khhHhhmmmlllmmsmmlsmmmlllmmllhHhhk.",".khhHhsmmmmmmmmdkmkdmmmmmmmmllhHhhk.",".khhHhhsmmmmmmmmmmmmmmmmmmmllhhhhhk.",".khhHhhssmmmmmmddddddmmmmmmllhhhhhk.",".khhHhhssmmmmmmmppppmmmmmmmllhhhhhk.",".khhHhhssmmmmmmmmmmmmmmmmmmllhHhhhk.",".khhHhhhssmmmmmmmmmmmmmmmmmmhhHhhhk.",".khhhhhhssmmmssssssssssmmmmmhhHhhhk.","khhhhhHhhssmmmmmmmmmmmmmmmmhhhHhhhhk","khhhhhHhhhsssssssssssssssshhhhHhhhhk","khhhhhHhhhhsssssssssssssshhhhhHhhhhk","khhhhhHhhhhhhhsssssssshhhhhhhhHhhhhk","khhhhhHhhhhhhhhhhhhhhhhhhhhhhhHhhhhk","khhhhhHhhhhhhhhhhhhhhhhhhhhhhhhhhhhk",".kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk."],"dead":["....................................","..............kkkkkkkk..............","............kkhhhhhhhhkk............","..........kkhhhhhhhhhhhhkk..........","........kkHhhhhhhhhhhhhhhhkk........",".......khhHhhhhhhhhhhhhhhhHhk.......","......kHhhHhhhhhhhhhhhhhhhHhhk......",".....khHhhHhhhhhhhhhhhhhhhHhhhk.....",".....khHhhHhhhhhhhhhhhhhhhHhhhk.....","....khhHhhhhhhhhhhhhhhhhhhHhhHhk....","...khhhHhhhhhhhhhhhhhhhhhhHhhHhhk...","...khhhHhhhhhhhhhhhhhhhhhhHhhHhhk...","...khhhHhhhhhhhhhhhhhhhhhhhhhHhhk...","..khhhhhhhhhhhhhhhhhhhhhhhhhhHhhhk..","..khhhhhhhhhHhhhHhhhHhhhhhmmmHhhhk..","..khhhhhhhhHhhhHhhhHhhmmmmmmmHhhhk..","..khhHhmmhhhhhhhhhmmmhhhhhmmmmhhhk..","..khhHhmmhhhhhmmmmmhhmmmmmmmmmhhhk..",".khhhHhmmmmmmmmmmmmmmmmmmmmmllhhhhk.","..khhHhmkkkkkkkkkmmkkkkkkkkkllhhhk..","..khhHhmkkkkkkkkkmmkkkkkkkkkllhhhk..","..khhHhmkLkmmmkkkkkkLkmmmkkkllhHhk..","..khhHhmkmmkmkmmkmmkmmkmkmmkllhHhk..","..khhHhmkmmmkmmmkmmkmmmkmmmkllhHhk..","..khhHhmkmmkmkmmkmmkmmkmkmmkllhHhk..","..khhhhmkkkmmmkkkmmkkkmmmkkkllhHhk..","..khhhhmmkkkkkkkmmmmkkkkkkkmllhHhk..","..khHhhmmmmmmmmmllmmmmmmmmmmllhHhk..",".khhHhhmmmmmmmmmmllmmmmmmmmmllhHhhk.",".khhHhhmmmlllmmsmmlsmmmlllmmllhHhhk.",".khhHhsmmmmmmmmdkmkdmmmmmmmmllhHhhk.",".khhHhhsmmmmmmmmmmmmmmmmmmmllhhhhhk.",".khhHhhssmmmmmmbbbbbbmmmmmmllhhhhhk.",".khhHhhssmmmmmbbrrrrbbmmmmmllhhhhhk.",".khhHhhssmmmmmmbppppbmmmmmmllhHhhhk.",".khhHhhhssmmmmmmmmmmmmmmmmmmhhHhhhk.",".khhhhhhssmmmssssssssssmmmmmhhHhhhk.","khhhhhHhhssmmmmmmmmmmmmmmmmhhhHhhhhk","khhhhhHhhhsssssssssssssssshhhhHhhhhk","khhhhhHhhhhsssssssssssssshhhhhHhhhhk","khhhhhHhhhhhhhsssssssshhhhhhhhHhhhhk","khhhhhHhhhhhhhhhhhhhhhhhhhhhhhHhhhhk","khhhhhHhhhhhhhhhhhhhhhhhhhhhhhhhhhhk",".kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk."]},
 {"name":"RANEEE","sleepy":true,"pal":{"k":"#140f1a","h":"#33241f","H":"#6b4a3a","R":"#c8323c","r":"#a84050","d":"#6e402e","s":"#a46a4a","m":"#cc916a","l":"#e8b08a","w":"#fbf8f2","g":"#c9ccd4","L":"#ffffff","p":"#d27080","b":"#3a1c22"},"head":[".....................khhhhhk........","....................khhHhhHhk.......","..............kkkkkkhhHhhhHhhk......","...........kkkhhhhhhhhRRRRRRk.......",".........kkhhhHhhhhhHhhhhRRrRk......","........khHhhhhhHhhhhhHhhhhkk.......",".......khhhhHhhhhhHhhhhhHhhhk.......","......khHhhhhhHhhhhhHhhhhhHhhk......",".....khhhhHhhhhhHhhhhhHhhhhhHhk.....",".....kHhhhhhHhhhhhHhhhhhHhhhhhk.....","....khhhHhhhhhHhhhhhHhhhhhHhhhhk....","...kHhhhsmmmhhhhhhhhhhhhmmmmHhhhk...","...khhHsmmhhhhmmmmmmmmhhhhmmmhHhk...","...khhhsmmmmmmllllllllmmmmmmmhhhk...","..khHhsmmmmmmllllllllllmmmmmmmhhhk..","..khhhsmmmmmmmmmmmmmmmmmmmmmmmhhhk..","..khhhsmmmmmmmmmmmmmmmmmmmmmllhhhk..","..khhhsmmmhhhhmmmmmmmmhhhhmmllhhhk..","..khhkkmmhmmmmhhmmmmhhmmmmhmmkkhhk..","..khhkkkkkkkkkkkmmmmkkkkkkkkkkkhhk..","..khmkkLmmmmmmkkkkkkkkkkkkkkLkkmhk..","..ksmskkmmmmmmkmmmmmmkmmmmmmkklmlk..","..kwwskmkmmmmmkmmmmmmkmmmmmkmklmlk..","..kwwskmmkkkkkkmmmmmmkkkkkkmmklmlk..","..ksmsmkmmmmmkkmmmmmmkkmmmmmklllmk..","..kkssmmkkkkkkmmmmmmmmkkkkkkmllmk...",".kgggsmmmmmmmmmmmmmmmmmmmmmmmllk....","kgkkksmmmmmmmmmmllmmmmmmmmmmmllk....","kgk.ksmmmpppmmmmmllmmmmmpppmmllk....","kgk.ksmmmmmmmmmsmmlsmmmmmmmmmllk....",".kgkgksmmmmmmmmmdmdmmmmmmmmmllk.....","..kgkksmmmmmmmmmmmmmmmmmmmmmllk.....","...k.ksmmmmmmmmmrrrrmmmmmmmmllk.....","......ksmmmmmmmrrrrrrmmmmmmllk......","......kssmmmmmmmppppmmmmmmmllk......",".......kssmmmmmmmmmmmmmmmmllk.......",".......kssmmmmmmmmmmmmmmmmllk.......","........kssmmmmmmmmmmmmmmmmk........",".........kssmmmmmmmmmmmmmmk.........","..........kssmmmmmmmmmmmmk..........","...........kssssssssssssk...........","............kssssssssssk............",".............kksssssskk.............","...............kkkkkk..............."],"dead":[".....................khhhhhk........","....................khhHhhHhk.......","..............kkkkkkhhHhhhHhhk......","...........kkkhhhhhhhhRRRRRRk.......",".........kkhhhHhhhhhHhhhhRRrRk......","........khHhhhhhHhhhhhHhhhhkk.......",".......khhhhHhhhhhHhhhhhHhhhk.......","......khHhhhhhHhhhhhHhhhhhHhhk......",".....khhhhHhhhhhHhhhhhHhhhhhHhk.....",".....kHhhhhhHhhhhhHhhhhhHhhhhhk.....","....khhhHhhhhhHhhhhhHhhhhhHhhhhk....","...kHhhhsmmmhhhhhhhhhhhhmmmmHhhhk...","...khhHsmmhhhhmmmmmmmmhhhhmmmhHhk...","...khhhsmmmmmmllllllllmmmmmmmhhhk...","..khHhsmmmmmmllllllllllmmmmmmmhhhk..","..khhhsmmmmmmmmmmmmmmmmmmmmmmmhhhk..","..khhhsmmmmmmmmmmmmmmmmmmmmmllhhhk..","..khhhsmmmhhhhmmmmmmmmhhhhmmllhhhk..","..khhkkmmhmmmmhhmmmmhhmmmmhmmkkhhk..","..khhkkkkkkkkkkkmmmmkkkkkkkkkkkhhk..","..khmkkLmmmmmmkkkkkkkkkkkkkkLkkmhk..","..ksmskmmkmmmkkmmmmmmkkmmmkmmklmlk..","..kwwskmmmkmkmkmmmmmmkmkmkmmmklmlk..","..kwwskmmmmkmmkmmmmmmkmmkmmmmklmlk..","..ksmsmkmmkmkkkmmmmmmkkkmkmmklllmk..","..kkssmmkkkkkkmmmmmmmmkkkkkkmllmk...",".kgggsmmmmmmmmmmmmmmmmmmmmmmmllk....","kgkkksmmmmmmmmmmllmmmmmmmmmmmllk....","kgk.ksmmmpppmmmmmllmmmmmpppmmllk....","kgk.ksmmmmmmmmmsmmlsmmmmmmmmmllk....",".kgkgksmmmmmmmmmdmdmmmmmmmmmllk.....","..kgkksmmmmmmmmmmmmmmmmmmmmmllk.....","...k.ksmmmmmmmmbbbbbbmmmmmmmllk.....","......ksmmmmmmbbrrrrbbmmmmmllk......","......kssmmmmmmbppppbmmmmmmllk......",".......kssmmmmmmmmmmmmmmmmllk.......",".......kssmmmmmmmmmmmmmmmmllk.......","........kssmmmmmmmmmmmmmmmmk........",".........kssmmmmmmmmmmmmmmk.........","..........kssmmmmmmmmmmmmk..........","...........kssssssssssssk...........","............kssssssssssk............",".............kksssssskk.............","...............kkkkkk..............."]}];
+const BOSS={"name":"IBLIS MERTHA","pal":{"k":"#140f1a","h":"#1d1719","H":"#3e3438","d":"#6a3a28","s":"#9c6244","m":"#c3875e","l":"#e0a578","y":"#d9b45a","G":"#2a2d36","R":"#6c7484","E":"#ff3b2f","Q":"#4a0c10","X":"#c8202a","r":"#a03c48","p":"#b8746a","b":"#3a1c22"},"head":["...kQk................k.......k....kQk..","...kQXk..........k...khk...k.khk..kXQk..","....kQXkk.......khkkkhk...khkhk..kXQk...","....kQXXhk.....khhhhhhhkkkhkhk..kXXQk...",".....kXXXhkk.kkhHHhhhhhHHkkhk..kXXXk....",".....kXXXkHHkhhhhhHHhhhhhHHkkkkkXXXk....","......kkk.khHHhhhhhhHHhhhhhHhHHkkkk.....",".........khhhhHhhhhhHHhhhhhhhhkHHkk.....",".......kkhhhHHhhhhhhhhHHhhhhhhhkkhhk....","...kk.kHHhhhhhHhhhhhhhhhhhhhhhhhhkk.....","..khhkkhhHhhhhhhhhhhhhhhhhhhhhhhHHkk....","...kkhhhhhhhhhhhhhhhhhhhhhhhhhhhhhHHk...",".....khhhhhhhhhhhhhhhhhhhhhhhhhhhhkk.k..","....khhhhhhhhhhhhhhhhhhhhhhhhhhhhhhkkhk.","...khhhhhhhhhhmhhhhhhhhhhhmhhhhhhhhhhk..",".k.khHhhhhhhmmmmmlllllllmmmmmhhhhhhHk...","khkhhhhhhhmmmmmlllllllllllmmmmmhhhhhHk..",".khhhhhhhmmmmmmmmmmmmmmmmmmmmmmmhhhhhk..","..khhhhhmmmmmmmmmmmmmmmmmmmmmmmlhhhhhk..",".khhhhhhmmmmmmmmmmmmmmmmmmmmmmmlhhhhhhkk",".khhhhhhmmmmmmmmmmmmmmmmmmmmmmmlhhhhhhhh",".khhhhykkkkkkkkkkkkmmkkkkkkkkkkkkyhhhhkk","kkhhkkkkkkkkkkkkkkkmmkkkkkkkkkkkkkkkhhk.","hhhhhhyGGGGGGGGGGGyyyyGGGGGGGGGGGyhhhhk.","kkhhhhyGRGGGGGGGGGymmyGRGGGGGGGGGyhhhhk.",".khhhhyGGREGGGGGGGymmyGGRGGGGEGGGyhhhhk.","..khhhyGGGGGGGGGGGymmyGGGGGGGGGGGyhhhk..","...kmmsyGGGGGGGGGymmmmyGGGGGGGGGylmmk...","..ksmmsmyyyyyyyyymmmmmmyyyyyyyyyllmmlk..","..ksmksmmmmmmmmmmmmmmmmmmmmmmmmmllkmlk..","..ksmksmmmmmmmmmmsmlmmmmmmmmmmmmllkmlk..","..ksmmsmmmsmmmmmsmmmllsmmmmmsmmmllmlmk..","...ksksmmmmmmmmmsmmmmllsmmmmmmmmllkmk...","....k.ksmmmmsmmmsdkmmkdsmmsmmmmllk.k....","......ksmsmmmmmmmsssssmmmmmmmmsllk......","......ksmmmmmmmmmmmmmmmmmmmmmmmllk......",".......ksmmmmmhmhhhmmmhhhmhmmmllk.......",".......ksmmsmhdmmmmmmmmmmmmhmsllk.......",".......ksmmmmmmddddddddddmmmmmllk.......","........kssmmmmmpppppppmmmmmmllk........",".........kssmmmmmmmmmmmmmmmmllk.........",".........kssmmmmmmmhhhmmmmmmllk.........","..........kssmmmmmmmmmmmmmmmmk..........","...........kssmmmhhhmmhhmmmmk...........","............kssmmmhmhhmmmmmk............",".............kssssshsshsssk.............","..............kssssssssssk..............","...............kksssssskk..............."],"hurt":["...kQk................k.......k....kQk..","...kQXk..........k...khk...k.khk..kXQk..","....kQXkk.......khkkkhk...khkhk..kXQk...","....kQXXhk.....khhhhhhhkkkhkhk..kXXQk...",".....kXXXhkk.kkhHHhhhhhHHkkhk..kXXXk....",".....kXXXkHHkhhhhhHHhhhhhHHkkkkkXXXk....","......kkk.khHHhhhhhhHHhhhhhHhHHkkkk.....",".........khhhhHhhhhhHHhhhhhhhhkHHkk.....",".......kkhhhHHhhhhhhhhHHhhhhhhhkkhhk....","...kk.kHHhhhhhHhhhhhhhhhhhhhhhhhhkk.....","..khhkkhhHhhhhhhhhhhhhhhhhhhhhhhHHkk....","...kkhhhhhhhhhhhhhhhhhhhhhhhhhhhhhHHk...",".....khhhhhhhhhhhhhhhhhhhhhhhhhhhhkk.k..","....khhhhhhhhhhhhhhhhhhhhhhhhhhhhhhkkhk.","...khhhhhhhhhhmhhhhhhhhhhhmhhhhhhhhhhk..",".k.khHhhhhhhmmmmmlllllllmmmmmhhhhhhHk...","khkhhhhhhhmmmmmlllllllllllmmmmmhhhhhHk..",".khhhhhhhmmmmmmmmmmmmmmmmmmmmmmmhhhhhk..","..khhhhhmmmmmmmmmmmmmmmmmmmmmmmlhhhhhk..",".khhhhhhmmmmmmmmmmmmmmmmmmmmmmmlhhhhhhkk",".khhhhhhmmmmmmmmmmmmmmmmmmmmmmmlhhhhhhhh",".khhhhykkkkkkkkkkkkmmkkkkkkkkkkkkyhhhhkk","kkhhkkkkkkkkkkkkkkkmmkkkkkkkkkkkkkkkhhk.","hhhhhhyGGGGGGGGGGGyyyyGGGGGGGGGGGyhhhhk.","kkhhhhyGRGEGGEGGGGymmyGRGEGGEGGGGyhhhhk.",".khhhhyGGREEGEGGGGymmyGGREGEEGGGGyhhhhk.","..khhhyGGGGGGGGGGGymmyGGGGGGGGGGGyhhhk..","...kmmsyGGGGGGGGGymmmmyGGGGGGGGGylmmk...","..ksmmsmyyyyyyyyymmmmmmyyyyyyyyyllmmlk..","..ksmksmmmmmmmmmmmmmmmmmmmmmmmmmllkmlk..","..ksmksmmmmmmmmmmsmlmmmmmmmmmmmmllkmlk..","..ksmmsmmmsmmmmmsmmmllsmmmmmsmmmllmlmk..","...ksksmmmmmmmmmsmmmmllsmmmmmmmmllkmk...","....k.ksmmmmsmmmsdkmmkdsmmsmmmmllk.k....","......ksmsmmmmmmmsssssmmmmmmmmsllk......","......ksmmmmmmmmmmmmmmmmmmmmmmmllk......",".......ksmmmmmhmhhhmmmhhhmhmmmllk.......",".......ksmmsmhmmmmmmmmmmmmmhmsllk.......",".......ksmmmmmmmmbbbbbbbmmmmmmllk.......","........kssmmmmmbbrrrrrbbmmmmllk........",".........kssmmmmmbppppbmmmmmllk.........",".........kssmmmmmmmhhhmmmmmmllk.........","..........kssmmmmmmmmmmmmmmmmk..........","...........kssmmmhhhmmhhmmmmk...........","............kssmmmhmhhmmmmmk............",".............kssssshsshsssk.............","..............kssssssssssk..............","...............kksssssskk..............."]};
 /*END*/
 
 // ===== PENGATURAN (ubah di sini untuk mengatur tingkat kesulitan) =====
@@ -31,6 +37,12 @@ const CFG = {
   gap: 116,          // jarak celah awal
   gapMin: 92,        // jarak celah tersempit
   spacing: 138,      // jarak antar pipa
+  bossEvery: 20,     // boss muncul tiap kelipatan skor ini
+  bossHP: 100,
+  laserDelay: 30,    // frame antar tembakan laser (30 = 0,5 detik)
+  laserDmg: 10,
+  bossBonus: 10,     // hadiah skor saat boss kalah
+  bossFire: 95,      // frame antar lemparan bola lahar
 };
 
 const W = 240, GROUND = 52, PIPE_W = 40;
@@ -72,7 +84,7 @@ const WINGS = [
 // ===== FONT PIKSEL =====
 const F = {A:'01110 10001 11111 10001 10001',B:'11110 10001 11110 10001 11110',C:'01111 10000 10000 10000 01111',D:'11110 10001 10001 10001 11110',E:'11111 10000 11110 10000 11111',F:'11111 10000 11110 10000 10000',G:'01111 10000 10011 10001 01111',H:'10001 10001 11111 10001 10001',I:'111 010 010 010 111',J:'00111 00001 00001 10001 01110',K:'10001 10010 11100 10010 10001',L:'10000 10000 10000 10000 11111',M:'10001 11011 10101 10001 10001',N:'10001 11001 10101 10011 10001',O:'01110 10001 10001 10001 01110',P:'11110 10001 11110 10000 10000',Q:'01110 10001 10101 10010 01101',R:'11110 10001 11110 10010 10001',S:'01111 10000 01110 00001 11110',T:'11111 00100 00100 00100 00100',U:'10001 10001 10001 10001 01110',V:'10001 10001 10001 01010 00100',W:'10001 10001 10101 11011 10001',X:'10001 01010 00100 01010 10001',Y:'10001 01010 00100 00100 00100',Z:'11111 00010 00100 01000 11111',
 0:'11111 10001 10001 10001 10001 10001 11111',1:'0110 1110 0110 0110 0110 0110 1111',2:'11111 00001 00001 11111 10000 10000 11111',3:'11111 00001 00001 01111 00001 00001 11111',4:'10001 10001 10001 11111 00001 00001 00001',5:'11111 10000 10000 11111 00001 00001 11111',6:'11111 10000 10000 11111 10001 10001 11111',7:'11111 00001 00001 00010 00100 00100 00100',8:'11111 10001 10001 11111 10001 10001 11111',9:'11111 10001 10001 11111 00001 00001 11111',
-'!':'1 1 1 0 1','/':'001 001 010 100 100',':':'0 1 0 1 0','-':'000 000 111 000 000','.':'0 0 0 0 1',' ':'000 000 000 000 000'};
+'!':'1 1 1 0 1','/':'001 001 010 100 100',':':'0 1 0 1 0','-':'000 000 111 000 000','+':'000 010 111 010 000','.':'0 0 0 0 1',' ':'000 000 000 000 000'};
 for (const k in F) F[k] = F[k].split(' ');
 const textW = (t, s) => [...t].reduce((n, c) => n + (F[c][0].length + 1) * s, -s);
 function text(t, cx, y, s, col, out) {
@@ -113,6 +125,35 @@ const sfx = {
   hit: () => { beep(220, 50, 0.22, 0, 'sawtooth', 0.12); },
   fall: () => beep(700, 110, 0.5, 0.15),
   record: () => [523, 659, 784, 1047].forEach((f, i) => beep(f, f, 0.12, i * 0.1)),
+  alarm: () => { for (let i = 0; i < 6; i++) beep(i % 2 ? 330 : 440, i % 2 ? 330 : 440, 0.14, i * 0.16, 'square', 0.05); },
+  laser: () => beep(1500, 600, 0.07, 0, 'square', 0.025),
+  bossHit: () => beep(240, 110, 0.08, 0, 'square', 0.05),
+  fire: () => beep(180, 70, 0.25, 0, 'sawtooth', 0.04),
+  scream: () => {                                            // teriakan sintetis: suara serak + desis, distorsi
+    if (muted || !ac) return;
+    const t = ac.currentTime, out = ac.createGain(), sh = ac.createWaveShaper(), mix = ac.createGain();
+    const curve = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; curve[i] = Math.tanh(x * 5); }
+    sh.curve = curve; mix.gain.value = 0.5;
+    out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.55, t + 0.03);
+    out.gain.setValueAtTime(0.55, t + 1.15); out.gain.exponentialRampToValueAtTime(0.0001, t + 1.75);
+    mix.connect(sh); sh.connect(out); out.connect(ac.destination);
+    const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 11; lg.gain.value = 55; lfo.connect(lg);
+    const voice = ac.createGain(); voice.gain.value = 0.25;
+    for (const [fc, q] of [[1100, 5], [2700, 7], [700, 3]]) { const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = fc; bp.Q.value = q; voice.connect(bp); bp.connect(mix); }
+    const nodes = [lfo];
+    for (const d of [0, 9, -13, 1200]) {
+      const o = ac.createOscillator(); o.type = 'sawtooth'; o.detune.value = d;
+      o.frequency.setValueAtTime(480, t); o.frequency.exponentialRampToValueAtTime(1050, t + 0.22); o.frequency.exponentialRampToValueAtTime(760, t + 1.7);
+      lg.connect(o.frequency); o.connect(voice); nodes.push(o);
+    }
+    const nb = ac.createBuffer(1, ac.sampleRate * 1.8 | 0, ac.sampleRate), nd = nb.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    const ns = ac.createBufferSource(), nf = ac.createBiquadFilter(), ng = ac.createGain();
+    ns.buffer = nb; nf.type = 'bandpass'; nf.frequency.value = 3200; nf.Q.value = 0.8; ng.gain.value = 0.35;
+    ns.connect(nf); nf.connect(ng); ng.connect(mix); nodes.push(ns);
+    for (const n of nodes) { n.start(t); n.stop(t + 1.8); }
+  },
+  bossDown: () => { beep(300, 40, 0.8, 0, 'sawtooth', 0.1); [523, 659, 784, 1047, 1319].forEach((f, i) => beep(f, f, 0.12, 0.5 + i * 0.09)); },
 };
 
 // ===== LATAR =====
@@ -155,7 +196,7 @@ THEMES.forEach(t => t.l = makeLayers(t));
 // ===== STATUS GAME =====
 let state, bird, pipes, score, frame = 0, scroll = 0, flash = 0, shake = 0, overT = 0, isRecord = false, parts = [], paused = false;
 function reset() {
-  state = 'ready'; pipes = []; score = 0; overT = 0; isRecord = false; parts = []; paused = false;
+  state = 'ready'; pipes = []; score = 0; overT = 0; isRecord = false; parts = []; paused = false; bossReset(); scared = false;
   bird = { x: 72, y: Math.round(floorY() * 0.47), v: 0, rot: 0, wing: 0 };
 }
 const difficulty = () => Math.min(1, score / 30);
@@ -186,6 +227,7 @@ function goSelect() { reset(); state = 'select'; }
 function startGame() { reset(); beep(523, 1047, 0.12); }
 function press(px, py) {
   unlock();
+  if (scareOn) return;                                         // input dikunci selama jumpscare
   if (paused) { paused = false; return; }
   if (state === 'select') {
     if (px === undefined) return startGame();
@@ -234,9 +276,14 @@ function step() {
       if (!p.done && p.x + PIPE_W / 2 < bird.x) { p.done = true; score++; sfx.score(); }
     }
     if (pipes[0] && pipes[0].x < -PIPE_W - 6) pipes.shift();
-    const last = pipes[pipes.length - 1];
-    if (last.x < W + 10 - (CFG.spacing - PIPE_W) + PIPE_W) addPipe(last.x + CFG.spacing);
+    if (!boss && score < bossNext) {                         // pipa biasa
+      const last = pipes[pipes.length - 1];
+      if (!last) addPipe(W + 30); else if (last.x < W + 10 - (CFG.spacing - PIPE_W) + PIPE_W) addPipe(last.x + CFG.spacing);
+    } else if (!boss && pipes.every(p => p.done)) startBoss();  // pipa terakhir lewat -> boss datang
   }
+  if (state === 'play' && !scared && score >= SCARE.at && CHARS[cur].name === SCARE.char) jumpscare();
+  lava = Math.max(0, Math.min(1, lava + (boss && boss.phase !== 'dead' ? 1 : -1) / 50));
+  bossStep();
   if (state === 'play' || state === 'dying') {
     bird.v = Math.min(CFG.maxFall, bird.v + CFG.gravity); bird.y += bird.v;
     if (bird.y < 14) { bird.y = 14; bird.v = Math.max(0, bird.v); }
@@ -248,6 +295,186 @@ function step() {
       state = 'over'; overT = 0; if (isRecord) sfx.record();
     }
   } else if (state === 'over') overT++;
+}
+
+// ===== JUMPSCARE: khusus karakter KEPINXXX saat skor 10 =====
+const SCARE = { char: 'KEPINXXX', at: 10, ms: 1800 };
+const scareEl = document.getElementById('scare');
+scareEl.style.backgroundImage = 'url(' + SCARE_IMG + ')';
+new Image().src = SCARE_IMG;                                   // siapkan gambar supaya muncul tanpa jeda
+let scared = false, scareOn = false;
+function jumpscare() {
+  scared = true; scareOn = true; paused = true;                // game membeku selama jumpscare
+  scareEl.style.display = 'block'; sfx.scream();
+  try { navigator.vibrate && navigator.vibrate([400, 80, 400, 80, 600]); } catch (e) {}
+  setTimeout(() => { scareEl.style.display = 'none'; scareOn = false; }, SCARE.ms);   // lalu layar PAUSE: tap untuk lanjut
+}
+
+// ===== BOSS: IBLIS MERTHA =====
+const bossImg = sprite(BOSS.head, BOSS.pal), bossAngry = sprite(BOSS.hurt, BOSS.pal);
+const bossWhite = (() => { const c = document.createElement('canvas'); c.width = bossImg.width; c.height = bossImg.height; const x = c.getContext('2d'); x.drawImage(bossImg, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); return c; })();
+const BOSS_BOX = [-30, -38, 30, 44];          // kotak kena laser (boss digambar 2x)
+let boss = null, bossNext = CFG.bossEvery, bossCount = 0, lava = 0, bolts = [], balls = [], pops = [], warnT = 0;
+function bossReset() { boss = null; bossNext = CFG.bossEvery; bossCount = 0; lava = 0; bolts = []; balls = []; pops = []; warnT = 0; }
+function startBoss() {
+  bossCount++;
+  boss = { x: W + 50, y: floorY() * 0.46, t: 0, hp: CFG.bossHP, phase: 'enter', hit: 0, fireT: 110, shotT: 40, vy: 0, rot: 0 };
+  warnT = 110; sfx.alarm();
+}
+// melayang naik-turun: dua gelombang supaya tidak terlalu mudah ditebak
+function bossY(t) { const fy = floorY(), amp = fy * 0.3; return fy * 0.46 + Math.sin(t / 42) * amp * 0.78 + Math.sin(t / 17 + 1) * amp * 0.22; }
+function explode(x, y, n) {
+  for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = 1 + Math.random() * 2.5; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, life: 20 + Math.random() * 20 | 0, c: ['#ffd24a', '#ff8a1a', '#ff3b2f', '#fbf6ea'][i % 4], s: 2 + (i % 3 === 0) * 2 }); }
+}
+function throwLava(B) {
+  const sx = B.x - 26, sy = B.y + 16, n = bossCount >= 2 ? 3 : 1;
+  const a0 = Math.atan2(bird.y - sy, bird.x - sx), sp = 2.4 + Math.min(0.8, (bossCount - 1) * 0.3);
+  for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * 0.6; balls.push({ x: sx, y: sy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 4 }); }
+  sfx.fire();
+}
+function bossDown() {
+  const B = boss; B.phase = 'dead'; B.vy = -3; balls = []; shake = 18; flash = 4;
+  score += CFG.bossBonus; bossNext = (Math.floor(score / CFG.bossEvery) + 1) * CFG.bossEvery;
+  pops.push({ t: '+' + CFG.bossBonus, x: W / 2, y: Math.round(floorY() * 0.4), life: 100, s: 5, c: '#ffd24a' });
+  pops.push({ t: 'BOSS KALAH!', x: W / 2, y: Math.round(floorY() * 0.4) + 44, life: 100, s: 2, c: '#fbf6ea' });
+  explode(B.x, B.y, 34); sfx.bossDown();
+}
+function bossStep() {
+  if (warnT) warnT--;
+  for (const p of pops) { p.y -= 0.4; p.life--; }
+  pops = pops.filter(p => p.life > 0);
+  for (const b of balls) {
+    b.x += b.vx; b.y += b.vy;
+    if (frame % 3 === 0) parts.push({ x: b.x + 2, y: b.y, vx: 0.3, vy: -0.2, life: 14, c: frame % 2 ? '#ffb02e' : '#ff5a1a', s: 2 });
+  }
+  balls = balls.filter(b => b.x > -12 && b.y > -12 && b.y < H + 12);
+  if (state === 'play') for (const b of balls) for (const [a, c1, c, d] of BOXES)
+    if (b.x + b.r > bird.x + a && b.x - b.r < bird.x + c && b.y + b.r > bird.y + c1 && b.y - b.r < bird.y + d) die();
+  for (const l of bolts) l.x += 7;
+  const B = boss;
+  if (B) {
+    B.t++; if (B.hit) B.hit--;
+    if (B.phase === 'dead') {
+      B.vy += 0.18; B.y += B.vy; B.x += 0.6; B.rot += 5;
+      if (frame % 4 === 0) explode(B.x + (Math.random() - 0.5) * 60, B.y + (Math.random() - 0.5) * 60, 4);
+      if (B.y > H + 90) boss = null;
+    } else {
+      B.y = bossY(B.t);
+      if (B.phase === 'enter') { B.x += (W - 50 - B.x) * 0.035; if (B.x < W - 48) B.phase = 'fight'; }
+      if (state === 'play' && B.phase === 'fight') {
+        if (--B.shotT <= 0) { B.shotT = CFG.laserDelay; bolts.push({ x: bird.x + 14, y: Math.round(bird.y) + 1 }); sfx.laser(); }
+        if (--B.fireT <= 0) { throwLava(B); B.fireT = Math.max(50, CFG.bossFire - (bossCount - 1) * 12) + Math.floor(Math.random() * 30); }
+      }
+      for (const l of bolts) {
+        if (B.phase === 'dead' || l.x + 12 < B.x + BOSS_BOX[0] || l.x > B.x + BOSS_BOX[2] || l.y < B.y + BOSS_BOX[1] || l.y > B.y + BOSS_BOX[3]) continue;
+        l.dead = true; B.hp = Math.max(0, B.hp - CFG.laserDmg); B.hit = 8; sfx.bossHit();
+        pops.push({ t: '-' + CFG.laserDmg, x: Math.round(B.x - 24 + Math.random() * 20), y: Math.round(l.y - 12), life: 30, s: 1, c: '#ffd24a' });
+        for (let i = 0; i < 5; i++) parts.push({ x: l.x + 10, y: l.y, vx: -Math.random() * 2, vy: (Math.random() - 0.5) * 2, life: 16, c: '#5ef2ff', s: 2 });
+        if (B.hp <= 0) bossDown();
+      }
+    }
+  }
+  bolts = bolts.filter(l => !l.dead && l.x < W + 20);
+}
+
+// latar kawah: langit merah, dinding batu, bara beterbangan, lautan lahar
+const CRATER = { sky: ['#1a0606', '#3a0c08', '#6e1a0c', '#b0360f'] };
+CRATER.smoke = tile(x => {
+  for (const [cx, cy, s] of [[20, 26, 1.3], [120, 10, 1], [180, 40, 1.5]]) {
+    x.fillStyle = '#2e1210'; x.fillRect(cx, cy + 6 * s, 40 * s, 8 * s); x.fillRect(cx + 8 * s, cy, 24 * s, 10 * s);
+    x.fillStyle = '#4a1c14'; x.fillRect(cx + 4 * s, cy + 12 * s, 32 * s, 2 * s);
+  }
+});
+CRATER.back = tile(x => {
+  for (let i = 0; i < W; i += 4) {
+    const a = i / W * Math.PI * 2, h = 46 + Math.round((Math.sin(a * 3) * 16 + Math.sin(a * 7 + 2) * 8 + (i * 13 % 7)) / 4) * 4;
+    x.fillStyle = '#4a1610'; x.fillRect(i, h, 4, 120);
+  }
+  x.fillStyle = '#c0401a'; for (const [cx, cy, n] of [[30, 70, 18], [110, 64, 22], [200, 76, 14]]) for (let j = 0; j < n; j++) x.fillRect(cx + (j * 7 % 5) - 2, cy + j * 2, 1, 2);
+});
+CRATER.front = tile(x => {
+  for (let i = 0; i < W; i += 2) {
+    const a = i / W * Math.PI * 2, h = 84 + Math.round((-Math.abs(Math.sin(a * 5)) * 22 + Math.sin(a * 11) * 5) / 2) * 2;
+    x.fillStyle = '#250b08'; x.fillRect(i, h, 2, 120);
+  }
+  x.fillStyle = '#ff6a1a'; for (const cx of [18, 66, 140, 190, 226]) { x.fillRect(cx, 96, 1, 24); x.fillRect(cx + 1, 104, 1, 16); }
+});
+function drawCrater(fy) {
+  g.globalAlpha = lava;
+  const bh = Math.ceil(fy / 4);
+  CRATER.sky.forEach((c, i) => {
+    g.fillStyle = c; g.fillRect(-4, i * bh - 4, W + 8, bh + 8);
+    if (i) { g.fillStyle = CRATER.sky[i - 1]; for (let x = 0; x < W; x += 4) { g.fillRect(x, i * bh - 4, 2, 2); g.fillRect(x + 2, i * bh - 2, 2, 2); } }
+  });
+  layer(CRATER.smoke, scroll * 0.1, Math.round(fy * 0.1));
+  layer(CRATER.back, scroll * 0.2, fy - 118); layer(CRATER.front, scroll * 0.4, fy - 118);
+  for (let i = 0; i < 26; i++) {
+    const sp = 0.4 + (i % 4) * 0.2, y = fy - ((frame * sp + i * 37) % fy), x = ((i * 53 + Math.sin((frame + i * 20) / 20) * 6) % W + W) % W;
+    g.fillStyle = i % 3 ? '#ff8a1a' : '#ffd24a'; g.fillRect(Math.round(x), Math.round(y), 1 + (i % 5 === 0), 1 + (i % 5 === 0));
+  }
+  g.globalAlpha = 1;
+}
+function drawLavaFloor(fy) {
+  g.globalAlpha = lava;
+  g.fillStyle = '#ff8a1a40'; g.fillRect(-4, fy - 8, W + 8, 8);
+  g.fillStyle = '#140f1a'; g.fillRect(-4, fy, W + 8, 2);
+  g.fillStyle = '#ff5a1a'; g.fillRect(-4, fy + 2, W + 8, GROUND + 4);
+  g.fillStyle = '#ffb02e'; const wo = Math.floor(frame * 0.6) % 16;
+  for (let x = -16 - wo; x < W + 16; x += 16) { g.fillRect(x, fy + 2, 8, 2); g.fillRect(x + 8, fy + 4, 6, 1); }
+  for (let i = 0; i < 10; i++) { g.fillStyle = i % 2 ? '#a8240a' : '#d8401a'; g.fillRect(((i * 61 - Math.floor(scroll * 0.5)) % W + W) % W, fy + 10 + i * 7 % 30, 10 + i % 3 * 4, 3); }
+  for (let i = 0; i < 6; i++) {
+    const ph = (frame + i * 40) % 120;
+    if (ph < 24) { const r = ph >> 3, bx = (i * 47 + 20) % W, by = fy + 8 + i * 9 % 24; g.fillStyle = '#ffd24a'; g.fillRect(bx - r, by - r, r * 2 + 2, r * 2 + 2); g.fillStyle = '#ff5a1a'; g.fillRect(bx - r + 1, by - r + 1, r * 2, r * 2); }
+  }
+  g.globalAlpha = 1;
+}
+function drawBossLayer() {
+  const B = boss;
+  if (B) {
+    g.save(); g.translate(Math.round(B.x), Math.round(B.y)); g.rotate(B.rot * Math.PI / 180);
+    if (B.phase !== 'dead') for (let i = 0; i < 16; i++) {                 // aura api
+      const a = i / 16 * 6.28 + frame / 30, r = 46 + ((frame + i * 7) % 6);
+      g.fillStyle = i % 2 ? '#ff8a1a' : '#ffd24a'; g.fillRect(Math.round(Math.cos(a) * r * 0.85) - 2, Math.round(Math.sin(a) * r) - 2, 4, 4);
+    }
+    g.scale(2, 2);
+    g.drawImage(B.hit && B.hit % 4 < 2 ? bossWhite : (B.hp <= 40 ? bossAngry : bossImg), -20, -24);
+    g.restore();
+  }
+  for (const b of balls) {
+    const x = Math.round(b.x), y = Math.round(b.y);
+    g.fillStyle = '#140f1a'; g.fillRect(x - 5, y - 3, 10, 6); g.fillRect(x - 3, y - 5, 6, 10); g.fillRect(x - 4, y - 4, 8, 8);
+    g.fillStyle = '#ff5a1a'; g.fillRect(x - 4, y - 2, 8, 4); g.fillRect(x - 2, y - 4, 4, 8); g.fillRect(x - 3, y - 3, 6, 6);
+    g.fillStyle = '#ffd24a'; g.fillRect(x - 2, y - 2, 3, 3);
+  }
+  for (const l of bolts) {
+    g.fillStyle = '#140f1a'; g.fillRect(l.x - 1, l.y - 2, 15, 5);
+    g.fillStyle = '#5ef2ff'; g.fillRect(l.x, l.y - 1, 13, 3);
+    g.fillStyle = '#fbf6ea'; g.fillRect(l.x + 2, l.y, 10, 1);
+  }
+  if (B && B.phase === 'fight' && state === 'play' && B.shotT > CFG.laserDelay - 4) {   // kilatan saat menembak
+    g.fillStyle = '#5ef2ff'; g.fillRect(Math.round(bird.x) + 12, Math.round(bird.y) - 3, 6, 7);
+    g.fillStyle = '#fbf6ea'; g.fillRect(Math.round(bird.x) + 13, Math.round(bird.y) - 1, 4, 3);
+  }
+}
+function drawBossHud(fy) {
+  const K = '#140f1a';
+  if (warnT && (warnT >> 3) % 2) {
+    const y = Math.round(fy * 0.4) - 14;
+    g.fillStyle = K; g.fillRect(0, y - 2, W, 34); g.fillStyle = '#c8202a'; g.fillRect(0, y, W, 30);
+    text('AWAS! BOSS!', W / 2, y + 9, 2, '#fbf6ea', K);
+  }
+  if (boss && boss.phase !== 'dead') {
+    const B = boss, w = 150, x = (W - w) / 2, y = 16;
+    text(BOSS.name, W / 2, 5, 1, '#ffd24a', K);
+    g.fillStyle = K; g.fillRect(x - 2, y - 2, w + 4, 10);
+    g.fillStyle = '#4a0c10'; g.fillRect(x, y, w, 6);
+    const f = Math.round(w * B.hp / CFG.bossHP);
+    g.fillStyle = B.hit ? '#fbf6ea' : '#ff3b2f'; g.fillRect(x, y, f, 6);
+    g.fillStyle = '#ff9a8a'; g.fillRect(x, y, f, 2);
+    g.fillStyle = K; for (let i = 1; i < 10; i++) g.fillRect(x + Math.round(w * i / 10), y, 1, 6);   // 10 kotak = 10 tembakan
+    text(B.hp + ' HP', W / 2, y + 11, 1, '#fbf6ea', K);
+  }
+  for (const p of pops) text(p.t, p.x, Math.round(p.y), p.s, p.c, K);
 }
 
 // ===== GAMBAR =====
@@ -322,6 +549,7 @@ function draw() {
   if (th.stars) for (let i = 0; i < 40; i++) { g.fillStyle = (i + (frame >> 5)) % 7 ? '#dfe6ff' : '#7f8fc9'; g.fillRect(i * 67 % W, i * 41 % Math.round(fy * 0.55), 1 + (i % 9 === 0), 1 + (i % 9 === 0)); }
   layer(th.l.cloud, scroll * 0.12, Math.round(fy * 0.16));
   layer(th.l.hills, scroll * 0.2, fy - 118); layer(th.l.trees, scroll * 0.4, fy - 118);
+  if (lava) drawCrater(fy);
   for (const p of pipes) { const x = Math.round(p.x); drawPipe(x, -20, p.top + 20, true); drawPipe(x, p.top + p.gap, fy - p.top - p.gap, false); }
   // tanah
   g.fillStyle = '#140f1a'; g.fillRect(-4, fy, W + 8, 2);
@@ -332,8 +560,9 @@ function draw() {
   g.fillStyle = '#dfc583'; g.fillRect(-4, fy + 13, W + 8, GROUND);
   g.fillStyle = '#c7a45e'; const go = Math.floor(scroll) % W;
   for (let i = 0; i < 26; i++) { const x = ((i * 53 - go) % W + W) % W; g.fillRect(x, fy + 18 + i * 11 % 30, 4 + i % 3 * 2, 2); }
+  if (lava) drawLavaFloor(fy);
 
-  if (state === 'select') drawSelect(); else drawBird();
+  if (state === 'select') drawSelect(); else { drawBossLayer(); drawBird(); }
   for (const p of parts) {
     if (p.z) text('Z', Math.round(p.x), Math.round(p.y), p.z, '#fbf6ea', '#140f1a');
     else { g.fillStyle = p.c; g.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s); }
@@ -348,7 +577,7 @@ function draw() {
     if (best) text('REKOR ' + best, W / 2, Math.round(fy * 0.68) + 34, 2, Y, K);
     text('ESC: GANTI KARAKTER', W / 2, fy + 34, 1, '#a35a2c');
   } else if (state === 'select') { /* digambar di drawSelect */ }
-  else if (state !== 'over') text(score, W / 2, 30, 4, C, K);
+  else if (state !== 'over') { text(score, W / 2, boss && boss.phase !== 'dead' ? 44 : 30, boss && boss.phase !== 'dead' ? 3 : 4, C, K); drawBossHud(fy); }
   else {
     const e = 1 - Math.pow(1 - Math.min(1, overT / 18), 3), y = Math.round(H + (fy * 0.36 - H) * e);
     text('GAME OVER', W / 2, Math.round(-40 + (fy * 0.19 + 40) * e), 4, '#ff7a5c', K);
